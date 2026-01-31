@@ -7,6 +7,10 @@ It combines goal tracking, task management, and AI-powered task generation to im
 
 ---
 
+![Synapse AI Banner](assets/banner.png)
+
+---
+
 ## ✨ Features
 
 - 🎯 Create and manage personal goals
@@ -35,6 +39,8 @@ Synapse AI uses the OpenRouter API to generate:
 Synapse-AI/
 │
 ├── client/                     # Frontend
+├── assets/
+│    └── banner.png
 │   ├── index.html
 │   ├── style.css
 │   └── script.js
