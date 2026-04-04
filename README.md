@@ -34,7 +34,7 @@ Synapse AI uses the OpenRouter API to generate:
 ---
 
 ## 🏗️ Project Structure
-
+```
 Synapse-AI/
 │
 ├── assets/
@@ -59,7 +59,7 @@ Synapse-AI/
 ├── package.json
 ├── package-lock.json
 └── README.md
-
+```
 ---
 
 ## ⚙️ Installation & Setup
