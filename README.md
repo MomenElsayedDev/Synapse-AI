@@ -35,33 +35,30 @@ Synapse AI uses the OpenRouter API to generate:
 
 ## 🏗️ Project Structure
 
-```
 Synapse-AI/
 │
-├── client/                     # Frontend
 ├── assets/
-│    └── banner.png
+│   └── banner.png
+│
+├── controllers/
+│   └── aiController.js
+│
+├── routes/
+│   └── ai.js
+│
+├── services/
+│   └── aiService.js
+│
+├── public/
 │   ├── index.html
 │   ├── style.css
 │   └── script.js
 │
-├── server/                     # Backend
-│   │
-│   ├── controllers/
-│   │   └── aiController.js
-│   │
-│   ├── routes/
-│   │   └── ai.js
-│   │
-│   ├── services/
-│   │   └── aiService.js
-│   │
-│   ├── server.js               # Main Entry Point
-│   └── .env
-│
+├── server.js                   # Main Entry Point
+├── .env
 ├── package.json
+├── package-lock.json
 └── README.md
-```
 
 ---
 
