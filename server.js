@@ -1,91 +1,125 @@
 import express from "express";
-import dotenv from "dotenv";
 import cors from "cors";
-import fetch from "node-fetch";
+import dotenv from "dotenv";
 import path from "path";
 import { fileURLToPath } from "url";
+import fetch from "node-fetch";
 
 dotenv.config();
 
-console.log("--- Environment Check ---");
-console.log("API KEY:", process.env.OPENAI_KEY ? "✅ Found" : "❌ Missing");
-console.log("AUTH TOKEN:", process.env.BACKBOARD_AUTH ? "✅ Found" : "⚠️ Missing (Optional but recommended)");
-console.log("-------------------------");
-
 const app = express();
+
+// __dirname fix
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Middlewares
+// ── Middlewares ──
 app.use(cors());
 app.use(express.json());
-app.use(express.static(path.join(__dirname, "./public")));
+app.use(express.static(path.join(__dirname, "public")));
 
+// ── Home ──
 app.get("/", (req, res) => {
-  res.sendFile(path.join(__dirname, "./public/index.html"));
+  res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
-// 🔥 AI Endpoint (Backboard Assistants API)
+// ── Health ──
+app.get("/health", (req, res) => {
+  res.json({
+    status: "ok",
+    service: "Synapse AI",
+    model: "llama-3.1-8b-instant",
+    timestamp: new Date().toISOString(),
+  });
+});
+
+// ─────────────────────────────
+// 🤖 AI TASK GENERATOR (GROQ)
+// ─────────────────────────────
 app.post("/api/ai", async (req, res) => {
+  const { goal } = req.body;
+
+  if (!goal || typeof goal !== "string" || !goal.trim()) {
+    return res.status(400).json({
+      success: false,
+      error: "Goal is required",
+    });
+  }
+
   try {
-    const { goal } = req.body;
-
-    if (!goal || goal.trim() === "") {
-      return res.status(400).json({ success: false, message: "Goal is required" });
-    }
-
-   
-    const url = 'https://app.backboard.io/api/assistants';
-    
-    const options = {
-      method: 'POST',
-      headers: {
-        'X-API-Key': process.env.OPENAI_KEY,
-        'authorization': process.env.BACKBOARD_AUTH || '', 
-        'x_session_token': process.env.BACKBOARD_SESSION || '', 
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        name: `Assistant for ${goal.substring(0, 20)}`,
-        system_prompt: "You are a productivity AI assistant. Return only 5 short bullet tasks.",
-        tools: [], 
-        tok_k: 10,
-        custom_fact_extraction_prompt: `Generate 5 short actionable tasks for this goal: ${goal}`
-      })
-    };
-
-    const response = await fetch(url, options);
-    const rawText = await response.text();
+    const response = await fetch(
+      "https://api.groq.com/openai/v1/chat/completions",
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${process.env.GROQ_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: "llama-3.1-8b-instant",
+          messages: [
+            {
+              role: "system",
+              content:
+                "You are a productivity AI. Return ONLY 5 short tasks, one per line. No extra text.",
+            },
+            {
+              role: "user",
+              content: `Goal: ${goal}`,
+            },
+          ],
+          temperature: 0.7,
+          max_tokens: 300,
+        }),
+      }
+    );
 
     if (!response.ok) {
-      console.error(`❌ API Error (${response.status}):`, rawText);
-      return res.status(response.status).json({ 
-        success: false, 
-        message: "Backboard API rejected the request. Check your keys and endpoint." 
+      const err = await response.text();
+      console.error("[Synapse] Groq error:", err);
+
+      return res.status(502).json({
+        success: false,
+        error: err,
       });
     }
 
-    let data;
-    try {
-      data = JSON.parse(rawText);
-    } catch (e) {
-      console.error("❌ Failed to parse JSON. Received:", rawText);
-      return res.status(500).json({ success: false, message: "Invalid JSON response from API" });
-    }
+    const data = await response.json();
 
-    return res.json({ 
-      success: true, 
-      tasks: data.tasks || ["Task 1: Review your goal", "Task 2: Break it down", "Task 3: Set a deadline", "Task 4: Execute first step", "Task 5: Track progress"],
-      debug_info: "Assistant Created Successfully" 
+    const output = data?.choices?.[0]?.message?.content || "";
+
+    const tasks = output
+      .split("\n")
+      .map(t => t.replace(/^-|\*/g, "").trim())
+      .filter(Boolean);
+
+    return res.json({
+      success: true,
+      tasks: tasks.length
+        ? tasks
+        : [
+            "Analyze goal",
+            "Break into steps",
+            "Start first task",
+            "Track progress",
+            "Complete review",
+          ],
     });
 
-  } catch (err) {
-    console.error("🚨 Server Crash Error:", err);
-    return res.status(500).json({ success: false, message: "Internal Server Error" });
+  } catch (error) {
+    console.error("[Synapse] Server error:", error);
+
+    return res.status(500).json({
+      success: false,
+      error: "Internal server error",
+    });
   }
 });
 
+// ── Start server ──
 const PORT = process.env.PORT || 3001;
+
 app.listen(PORT, () => {
-  console.log(`🚀 Server running at http://localhost:${PORT}`);
+  console.log(`🚀 Synapse AI running → http://localhost:${PORT}`);
+  console.log("GROQ:", process.env.GROQ_API_KEY ? "OK" : "MISSING");
 });

@@ -1,35 +1,50 @@
 import fetch from "node-fetch";
 
 export const callAI = async (goal) => {
-  const response = await fetch(
-    "https://openrouter.ai/api/v1/chat/completions",
-    {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${process.env.AI_API_KEY}`,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        model: "openai/gpt-3.5-turbo",
-        messages: [
-          {
-            role: "system",
-            content: "You are a productivity AI assistant."
-          },
-          {
-            role: "user",
-            content: `Generate 5 short actionable tasks for this goal: ${goal}`
-          }
-        ]
-      })
+  try {
+    const response = await fetch(
+      "https://api.groq.com/openai/v1/chat/completions",
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${process.env.GROQ_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: "llama-3.1-8b-instant",
+          messages: [
+            {
+              role: "system",
+              content:
+                "You are a productivity assistant. Return ONLY 5 short tasks, one per line.",
+            },
+            {
+              role: "user",
+              content: goal,
+            },
+          ],
+          temperature: 0.7,
+        }),
+      }
+    );
+
+    const data = await response.json();
+
+    // لو فيه خطأ من Groq
+    if (!response.ok) {
+      console.error("❌ Groq Error:", data);
+      throw new Error(data?.error?.message || "Groq API failed");
     }
-  );
 
-  if (!response.ok) {
-    throw new Error("AI API request failed");
+    const content = data?.choices?.[0]?.message?.content;
+
+    if (!content) {
+      throw new Error("Empty response from Groq");
+    }
+
+    return content;
+  } catch (err) {
+    console.error("❌ callAI Error:", err.message);
+    throw err;
   }
-
-  const data = await response.json();
-
-  return data.choices[0].message.content;
 };

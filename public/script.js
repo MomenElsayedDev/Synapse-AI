@@ -291,27 +291,7 @@ function newQuote() {
 }
 
 if (currentUser) {
-  if (goals.length === 0) {
-    goals = [
-      {
-        id: 1,
-        title: "English Language",
-        tasks: [
-          { id: 11, text: "Read 5 pages", done: true },
-          { id: 12, text: "Listen to BBC", done: false },
-        ],
-      },
-      {
-        id: 2,
-        title: "Project Alpha",
-        tasks: [
-          { id: 21, text: "Setup DB", done: true },
-          { id: 22, text: "Design Logo", done: true },
-        ],
-      },
-    ];
-    save();
-  }
+  
   render();
 }
 
@@ -423,13 +403,11 @@ async function handleAuthAction() {
 // ==============================
 
 async function aiSuggestTasks(goalId) {
-  const goal = goals.find((g) => g.id === goalId);
+  const goal = goals.find(g => g.id === goalId);
   if (!goal) return;
 
-  alert("Generating AI tasks...");
-
   try {
-    const response = await fetch("http://localhost:3001/api/ai", {
+    const response = await fetch("/api/ai", {
       method: "POST",
       headers: {
         "Content-Type": "application/json"
@@ -441,27 +419,27 @@ async function aiSuggestTasks(goalId) {
 
     const data = await response.json();
 
+    console.log("AI RESPONSE:", data); // 👈 مهم للتشخيص
+
     if (!data.success) {
-      alert("AI failed: " + data.message);
+      alert(data.message || "AI failed");
       return;
     }
 
-    data.tasks.forEach((taskText) => {
-      goal.tasks.push({
+    goal.tasks.push(
+      ...data.tasks.map(t => ({
         id: Date.now() + Math.random(),
-        text: taskText,
-        done: false,
-      });
-    });
+        text: t,
+        done: false
+      }))
+    );
 
     save();
     render();
 
-    alert("🤖 AI Generated Tasks Successfully!");
-
   } catch (err) {
-    console.error(err);
-    alert("AI Error. Make sure server is running.");
+    console.error("AI ERROR:", err);
+    alert("Server not running or API error");
   }
 }
 
